@@ -10,6 +10,7 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [alert, setAlert] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [filterGrade, setFilterGrade] = useState("");
 
   const notify = (msg, type = "success") => {
     setAlert({ msg, type });
@@ -21,9 +22,8 @@ export default function App() {
     try {
       const { data } = await getStudents();
       setStudents(data);
-      setFiltered(data);
     } catch {
-      notify("Failed to load students. Is the backend running?", "error");
+      notify("Failed to load. Is the backend running?", "error");
     } finally {
       setLoading(false);
     }
@@ -34,20 +34,21 @@ export default function App() {
   useEffect(() => {
     const q = search.toLowerCase();
     setFiltered(students.filter(s =>
-      s.name.toLowerCase().includes(q) ||
-      s.email.toLowerCase().includes(q) ||
-      (s.course || "").toLowerCase().includes(q)
+      (!filterGrade || s.grade === filterGrade) &&
+      (s.name.toLowerCase().includes(q) ||
+       s.email.toLowerCase().includes(q) ||
+       (s.course || "").toLowerCase().includes(q))
     ));
-  }, [search, students]);
+  }, [search, students, filterGrade]);
 
   const handleSubmit = async (form) => {
     try {
       if (editData) {
         await updateStudent(editData.id, form);
-        notify("Student updated!");
+        notify("Student updated successfully!");
       } else {
         await createStudent(form);
-        notify("Student added!");
+        notify("Student added successfully!");
       }
       setEditData(null);
       load();
@@ -67,47 +68,95 @@ export default function App() {
     }
   };
 
-  const courses = [...new Set(students.map(s => s.course).filter(Boolean))];
-  const grades = students.reduce((acc, s) => {
-    if (s.grade) acc[s.grade] = (acc[s.grade] || 0) + 1;
-    return acc;
-  }, {});
-  const topGrade = Object.entries(grades).sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
+  const courses = [...new Set(students.map(s => s.course).filter(Boolean))].length;
+  const aGradeCount = students.filter(s => s.grade === "A").length;
+  const avgAge = students.length
+    ? Math.round(students.reduce((sum, s) => sum + (s.age || 0), 0) / students.length)
+    : 0;
 
   return (
     <>
       <header>
-        <span style={{ fontSize: "1.5rem" }}>🎓</span>
-        <h1>Student Management System</h1>
+        <div className="header-left">
+          <div className="header-logo">🎓</div>
+          <h1>Student Management</h1>
+          <span className="header-badge">v1.0</span>
+        </div>
+        <span style={{ fontSize: 12, color: "var(--text-3)" }}>
+          {students.length} total students
+        </span>
       </header>
 
       <div className="container">
-        {alert && <div className={`alert alert-${alert.type}`}>{alert.msg}</div>}
+        {alert && (
+          <div className={`alert alert-${alert.type}`}>
+            {alert.type === "success" ? "✅" : "❌"} {alert.msg}
+          </div>
+        )}
 
         <div className="stats">
-          <div className="stat-card"><div className="num">{students.length}</div><div className="label">Total Students</div></div>
-          <div className="stat-card"><div className="num">{courses.length}</div><div className="label">Courses</div></div>
-          <div className="stat-card"><div className="num">{topGrade}</div><div className="label">Top Grade</div></div>
-          <div className="stat-card"><div className="num">{students.filter(s => s.grade === "A").length}</div><div className="label">A-Grade Students</div></div>
+          <div className="stat-card">
+            <div className="icon">👥</div>
+            <div className="num">{students.length}</div>
+            <div className="label">Total Students</div>
+          </div>
+          <div className="stat-card">
+            <div className="icon">📚</div>
+            <div className="num">{courses}</div>
+            <div className="label">Courses</div>
+          </div>
+          <div className="stat-card">
+            <div className="icon">⭐</div>
+            <div className="num">{aGradeCount}</div>
+            <div className="label">A-Grade Students</div>
+          </div>
+          <div className="stat-card">
+            <div className="icon">📅</div>
+            <div className="num">{avgAge || "—"}</div>
+            <div className="label">Average Age</div>
+          </div>
         </div>
 
-        <StudentForm onSubmit={handleSubmit} editData={editData} onCancel={() => setEditData(null)} />
+        <StudentForm
+          onSubmit={handleSubmit}
+          editData={editData}
+          onCancel={() => setEditData(null)}
+        />
 
         <div className="card">
-          <h2>All Students</h2>
-          <div className="search-bar">
-            <input
-              placeholder="Search by name, email or course..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-            <span style={{ fontSize: "0.82rem", color: "#9ca3af" }}>
-              {filtered.length} result{filtered.length !== 1 ? "s" : ""}
-            </span>
+          <div className="card-header">
+            <div>
+              <h2>All Students</h2>
+              <div className="subtitle">Manage and view all student records</div>
+            </div>
           </div>
-          {loading ? <p className="empty">Loading...</p> : (
-            <StudentTable students={filtered} onEdit={setEditData} onDelete={handleDelete} />
-          )}
+
+          <div className="toolbar">
+            <div className="search-wrap">
+              <span className="search-icon">🔍</span>
+              <input
+                placeholder="Search name, email, course..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+            </div>
+            <select
+              value={filterGrade}
+              onChange={e => setFilterGrade(e.target.value)}
+              style={{ width: "auto", minWidth: 130 }}
+            >
+              <option value="">All Grades</option>
+              {["A","B","C","D","F"].map(g => <option key={g}>{g}</option>)}
+            </select>
+            <span className="count-pill">{filtered.length} result{filtered.length !== 1 ? "s" : ""}</span>
+          </div>
+
+          <StudentTable
+            students={filtered}
+            onEdit={setEditData}
+            onDelete={handleDelete}
+            loading={loading}
+          />
         </div>
       </div>
     </>
