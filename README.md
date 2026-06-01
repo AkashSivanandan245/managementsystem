@@ -82,9 +82,6 @@ npm start
 See deployment steps in DEPLOY.md
 
 ## Screenshots
-> _Add screenshots here_
+<img width="1900" height="906" alt="image" src="https://github.com/user-attachments/assets/8cee896e-19df-4aa5-b4ca-c65cce318133" />
 
-## Future Improvements
-- JWT authentication
-- Export to CSV/PDF
-- Pagination + sorting
+
