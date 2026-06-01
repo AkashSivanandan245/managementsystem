@@ -2,6 +2,9 @@
 
 Full-stack CRUD app — React + Express + PostgreSQL.
 
+## Live Link :
+https://managementsystem1.onrender.com
+
 ## Features
 - Add, view, edit, delete students
 - Search by name, email, course
